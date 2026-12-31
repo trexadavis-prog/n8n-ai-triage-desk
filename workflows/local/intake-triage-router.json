@@ -1,0 +1,160 @@
+{
+  "name": "Generalized AI Intake Triage Router",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "triage-intake",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-intake",
+      "name": "Intake Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.TRIAGE_API_BASE_URL || 'http://triage-api:8000' }}/triage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ ...$json.body, source: 'n8n' }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "http-triage",
+      "name": "Call FastAPI Triage Engine",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "string": [
+                  {
+                    "value1": "={{ $json.risk_level }}",
+                    "operation": "equals",
+                    "value2": "GREEN"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "GREEN"
+            },
+            {
+              "conditions": {
+                "string": [
+                  {
+                    "value1": "={{ $json.risk_level }}",
+                    "operation": "equals",
+                    "value2": "YELLOW"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "YELLOW"
+            },
+            {
+              "conditions": {
+                "string": [
+                  {
+                    "value1": "={{ $json.risk_level }}",
+                    "operation": "equals",
+                    "value2": "RED"
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "RED"
+            }
+          ]
+        }
+      },
+      "id": "switch-risk",
+      "name": "Route by Risk Level",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ...$json, workflow_branch: 'auto_resolved' }) }}"
+      },
+      "id": "respond-green",
+      "name": "Respond GREEN (Auto-Resolved)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1000, 140]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ...$json, workflow_branch: 'hitl_review_queue' }) }}"
+      },
+      "id": "respond-yellow",
+      "name": "Respond YELLOW (HITL Queue)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1000, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.N8N_ESCALATION_WEBHOOK_URL || 'http://n8n:5678/webhook/triage-escalation' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "trigger-escalation",
+      "name": "Trigger P1 Escalation Workflow",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1000, 460]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ...$('Call FastAPI Triage Engine').item.json, workflow_branch: 'red_escalation_triggered' }) }}"
+      },
+      "id": "respond-red",
+      "name": "Respond RED (Escalated)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1260, 460]
+    }
+  ],
+  "connections": {
+    "Intake Webhook": {
+      "main": [
+        [{ "node": "Call FastAPI Triage Engine", "type": "main", "index": 0 }]
+      ]
+    },
+    "Call FastAPI Triage Engine": {
+      "main": [
+        [{ "node": "Route by Risk Level", "type": "main", "index": 0 }]
+      ]
+    },
+    "Route by Risk Level": {
+      "main": [
+        [{ "node": "Respond GREEN (Auto-Resolved)", "type": "main", "index": 0 }],
+        [{ "node": "Respond YELLOW (HITL Queue)", "type": "main", "index": 0 }],
+        [{ "node": "Trigger P1 Escalation Workflow", "type": "main", "index": 0 }]
+      ]
+    },
+    "Trigger P1 Escalation Workflow": {
+      "main": [
+        [{ "node": "Respond RED (Escalated)", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

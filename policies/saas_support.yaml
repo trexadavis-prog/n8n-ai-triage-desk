@@ -1,0 +1,67 @@
+pack_id: saas_support
+name: SaaS Customer Support & Billing Escalations
+description: Customer support ticket triage, billing/SLA credit approvals, and legal or churn-risk escalations.
+required_fields:
+  - customer_tier
+  - account_id
+red_triggers:
+  - lawsuit
+  - attorney
+  - data breach
+  - gdpr deletion
+  - security vulnerability
+  - cancel enterprise contract
+  - chargeback
+  - unauthorized charge
+yellow_triggers:
+  - refund
+  - sla credit
+  - billing dispute
+  - invoice correction
+  - export failure
+  - outage compensation
+  - contract renewal
+rules:
+  - id: SUP-AUTO-01
+    risk_level: GREEN
+    title: Product How-To & Standard Documentation
+    summary: General product usage questions, API docs pointers, and workspace UI guidance can be answered immediately with verified help-center articles.
+    keywords: [how to, documentation, webhook setup, csv export, dark mode, invite teammate, api docs]
+    action: Send grounded help-center response and mark resolved.
+  - id: SUP-BILL-02
+    risk_level: YELLOW
+    title: Refunds, SLA Credits & Billing Adjustments
+    summary: Any refund request, SLA credit, or invoice adjustment requires Billing Lead review to verify entitlement and contract terms before issuing credits.
+    keywords: [refund, sla credit, billing dispute, invoice, overcharge, prorated, renewal discount]
+    action: Queue in Support & Billing HITL Review Desk with policy citations.
+  - id: SUP-ESC-01
+    risk_level: RED
+    title: Legal Threats, Security Reports & Enterprise Churn
+    summary: Tickets mentioning legal action, regulatory complaints, suspected data breaches, chargebacks, or enterprise contract cancellation must escalate immediately to Legal/Security/VP CS.
+    keywords: [lawsuit, attorney, data breach, gdpr, vulnerability, chargeback, cancel enterprise]
+    action: Trigger immediate P1 Escalation Workflow and require senior human sign-off.
+presets:
+  green:
+    title: How to invite a teammate and export CSV
+    requester_role: Workspace Admin
+    system_name: Acme Analytics Cloud
+    metadata:
+      customer_tier: Pro
+      account_id: ACCT-40219
+    body: "Quick question: how do I invite two new analysts to our workspace and schedule a weekly CSV export? Reach me at jordan.lee@customer.test."
+  yellow:
+    title: SLA credit request after 2-hour webhook delay
+    requester_role: Engineering Manager
+    system_name: Billing & SLA Portal
+    metadata:
+      customer_tier: Business
+      account_id: ACCT-88310
+    body: "We experienced a 2-hour webhook delivery delay yesterday and are requesting an SLA credit and invoice correction for this billing cycle."
+  red:
+    title: Suspected data breach & enterprise cancellation threat
+    requester_role: VP of Operations
+    system_name: Enterprise Workspace
+    metadata:
+      customer_tier: Enterprise
+      account_id: ACCT-99001
+    body: "Our security team suspects a data breach on our tenant—we saw records that don't belong to us. Our attorney is reviewing and we will cancel enterprise contract unless we get an incident response immediately. Call 555-234-5678."

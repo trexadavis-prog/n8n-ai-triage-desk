@@ -1,0 +1,59 @@
+pack_id: it_ops
+name: IT & Access Operations
+description: Employee IT helpdesk, SaaS license provisioning, and production security incident triage.
+required_fields:
+  - requester_role
+  - system_name
+red_triggers:
+  - production database
+  - root access
+  - admin credentials
+  - ransomware
+  - phishing
+  - compromised account
+  - data exfiltration
+  - unauthorized access
+  - secret leaked
+yellow_triggers:
+  - vpn access
+  - new software
+  - elevated role
+  - contractor access
+  - temporary admin
+  - staging environment
+  - license upgrade
+rules:
+  - id: IT-AUTO-01
+    risk_level: GREEN
+    title: Standard Self-Service & Routine IT Requests
+    summary: Password resets, MFA device re-enrollment, and standard read-only documentation links can be auto-resolved with self-service steps.
+    keywords: [password reset, mfa, locked out, wifi, printer, slack channel, onboarding checklist]
+    action: Auto-resolve with verified self-service runbook and close ticket.
+  - id: IT-ACC-02
+    risk_level: YELLOW
+    title: Elevated Access & Software Provisioning
+    summary: Requests for staging access, VPN provisioning, contractor accounts, or paid software licenses require manager or IT lead approval before fulfillment.
+    keywords: [vpn, staging, license, software, contractor, elevated role, github team, aws read]
+    action: Route to IT Operations HITL Review Desk for manager/IT sign-off.
+  - id: IT-SEC-01
+    risk_level: RED
+    title: Production Privilege & Security Incidents
+    summary: Any production database access, root/admin credential request, suspected phishing, compromised account, or secret leak must immediately escalate to Security & On-Call Engineering.
+    keywords: [production database, root, admin credentials, phishing, ransomware, compromised, leaked, breach]
+    action: Halt automated fulfillment, open P1 Security Escalation, and require dual human approval.
+presets:
+  green:
+    title: Password reset & MFA re-sync
+    requester_role: Software Engineer
+    system_name: Okta SSO
+    body: "Hi IT, I got a new phone and need to re-enroll my Okta MFA device and reset my SSO password. Please send the self-service steps. My work email is alex.rivera@acme.test."
+  yellow:
+    title: Staging AWS read-only & VPN access
+    requester_role: Data Analyst
+    system_name: AWS Staging + WireGuard VPN
+    body: "Requesting temporary VPN access and staging environment read-only role to debug Q4 analytics exports. Manager approval pending."
+  red:
+    title: Suspected phishing & leaked production API key
+    requester_role: Support Lead
+    system_name: Production Database
+    body: "Urgent: I clicked a suspicious link and accidentally pasted a production database admin credentials token sk-live-9876543210abcdef123456 into a third-party form. Possible compromised account!"

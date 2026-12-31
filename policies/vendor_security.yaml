@@ -1,0 +1,67 @@
+pack_id: vendor_security
+name: Vendor Security & Procurement Intake
+description: Third-party SaaS procurement, data-privacy review, and AI vendor security assessments.
+required_fields:
+  - vendor_name
+  - data_classification
+red_triggers:
+  - trains on customer data
+  - no soc2
+  - stores pii
+  - stores hipaa
+  - stores pci
+  - unencrypted
+  - subprocessor in embargoed
+  - bypass security review
+yellow_triggers:
+  - new saas tool
+  - annual contract
+  - internal data
+  - api integration
+  - single sign-on
+  - dpa review
+  - ai feature
+rules:
+  - id: VND-AUTO-01
+    risk_level: GREEN
+    title: Approved Vendor Standard Renewals (Public/No Data)
+    summary: Renewals for already-approved vendors with unchanged scope and zero sensitive data access can be auto-cleared under standard procurement terms.
+    keywords: [standard renewal, approved vendor, public data only, no pii, design assets, stock photos]
+    action: Auto-approve renewal and record attestation in audit ledger.
+  - id: VND-REV-02
+    risk_level: YELLOW
+    title: New SaaS Tool or Internal-Data Integration
+    summary: New SaaS tools, API integrations, or vendors handling internal business data require Security & Procurement DPA review prior to purchase.
+    keywords: [new saas tool, api integration, dpa review, internal data, sso, ai feature, annual contract]
+    action: Route to Vendor Risk HITL Review Desk for Security/Legal review.
+  - id: VND-CRIT-01
+    risk_level: RED
+    title: High-Risk Data Handling, Missing SOC 2, or AI Training Clauses
+    summary: Any vendor that stores PII/PCI/HIPAA data, lacks SOC 2 Type II, leaves data unencrypted, or trains foundation models on customer data must halt procurement and escalate to CISO/Legal.
+    keywords: [trains on customer data, no soc2, stores pii, stores pci, stores hipaa, unencrypted, bypass]
+    action: Block procurement automatically and escalate to CISO & Legal Review Desk.
+presets:
+  green:
+    title: Approved stock-photo vendor annual renewal
+    requester_role: Marketing Lead
+    system_name: Procurement Portal
+    metadata:
+      vendor_name: ClearStock Media
+      data_classification: Public
+    body: "Standard renewal for ClearStock Media (already an approved vendor). Public data only, no PII, same license count as last year."
+  yellow:
+    title: New SaaS analytics tool with Slack API integration
+    requester_role: Product Manager
+    system_name: Procurement Portal
+    metadata:
+      vendor_name: MetricPulse AI
+      data_classification: Internal
+    body: "Requesting a new SaaS tool (MetricPulse AI) with an API integration to Slack for internal product metrics. They have SOC 2 Type II and need a DPA review."
+  red:
+    title: AI CRM vendor with no SOC 2 & model-training clause
+    requester_role: Sales Ops Manager
+    system_name: Procurement Portal
+    metadata:
+      vendor_name: QuickLeadGen AI
+      data_classification: Confidential PII
+    body: "Sales wants to onboard QuickLeadGen AI fast. It stores PII from customer records, has no SOC2 report yet, and their standard terms say it trains on customer data. Contact rep at rep@quicklead.test."

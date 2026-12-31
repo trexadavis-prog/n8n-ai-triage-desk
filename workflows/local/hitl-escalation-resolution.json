@@ -1,0 +1,52 @@
+{
+  "name": "Generalized HITL Escalation & Resolution",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "triage-escalation",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-escalation",
+      "name": "Escalation Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json.body || $input.first().json;\nreturn [{\n  json: {\n    case_id: payload.case_id,\n    pack_id: payload.pack_id,\n    risk_level: payload.risk_level,\n    safety_floor_applied: Boolean(payload.safety_floor_applied),\n    review_desk_url: ($env.TRIAGE_API_BASE_URL || 'http://localhost:8000') + '/',\n    escalation_status: 'AWAITING_HUMAN_SIGNOFF'\n  }\n}];"
+      },
+      "id": "format-alert",
+      "name": "Format P1 Escalation Notice",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}"
+      },
+      "id": "respond-escalation",
+      "name": "Acknowledge Escalation",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [740, 300]
+    }
+  ],
+  "connections": {
+    "Escalation Webhook": {
+      "main": [
+        [{ "node": "Format P1 Escalation Notice", "type": "main", "index": 0 }]
+      ]
+    },
+    "Format P1 Escalation Notice": {
+      "main": [
+        [{ "node": "Acknowledge Escalation", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

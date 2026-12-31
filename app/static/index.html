@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>n8n AI Triage &amp; HITL Review Desk</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+  <div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <h1 class="text-2xl font-bold tracking-tight">n8n AI Triage &amp; HITL Review Desk</h1>
+        </div>
+        <p class="text-sm text-slate-400 mt-1">
+          Swappable YAML Policy Packs &middot; Pre-LLM PII/Secret Redaction &middot; Hybrid RAG &middot; Deterministic Safety Floor &middot; SHA-256 Audit Chain
+        </p>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="audit-badge" class="text-xs px-3 py-1.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+          Audit Chain: checking...
+        </span>
+        <button id="verify-btn" class="text-xs font-medium px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 transition">
+          Verify Audit Chain
+        </button>
+      </div>
+    </header>
+
+    <!-- KPI Bar -->
+    <section class="grid grid-cols-2 sm:grid-cols-5 gap-3" id="kpi-bar">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
+        <div class="text-xs text-slate-400">Total Cases</div>
+        <div id="kpi-total" class="text-2xl font-bold mt-1">0</div>
+      </div>
+      <div class="bg-slate-900 border border-emerald-900/60 rounded-xl p-3.5">
+        <div class="text-xs text-emerald-400">GREEN (Auto)</div>
+        <div id="kpi-green" class="text-2xl font-bold text-emerald-300 mt-1">0</div>
+      </div>
+      <div class="bg-slate-900 border border-amber-900/60 rounded-xl p-3.5">
+        <div class="text-xs text-amber-400">YELLOW (Review)</div>
+        <div id="kpi-yellow" class="text-2xl font-bold text-amber-300 mt-1">0</div>
+      </div>
+      <div class="bg-slate-900 border border-rose-900/60 rounded-xl p-3.5">
+        <div class="text-xs text-rose-400">RED (Escalate)</div>
+        <div id="kpi-red" class="text-2xl font-bold text-rose-300 mt-1">0</div>
+      </div>
+      <div class="bg-slate-900 border border-indigo-900/60 rounded-xl p-3.5">
+        <div class="text-xs text-indigo-400">Safety Overrides</div>
+        <div id="kpi-floor" class="text-2xl font-bold text-indigo-300 mt-1">0</div>
+      </div>
+    </section>
+
+    <!-- Main 2-column layout -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left: Intake Simulator -->
+      <section class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold">Intake Simulator</h2>
+          <span id="route-mode" class="text-xs px-2.5 py-0.5 rounded bg-slate-800 text-slate-400">Direct / n8n</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-400 mb-1">Active Policy Pack (YAML)</label>
+          <select id="pack-select" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"></select>
+          <p id="pack-desc" class="text-xs text-slate-400 mt-1"></p>
+        </div>
+
+        <div>
+          <div class="text-xs font-medium text-slate-400 mb-1.5">1-Click Test Presets</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-preset="green" class="preset-btn text-xs font-medium py-1.5 rounded-lg bg-emerald-950 text-emerald-300 border border-emerald-800 hover:bg-emerald-900 transition">Load GREEN</button>
+            <button type="button" data-preset="yellow" class="preset-btn text-xs font-medium py-1.5 rounded-lg bg-amber-950 text-amber-300 border border-amber-800 hover:bg-amber-900 transition">Load YELLOW</button>
+            <button type="button" data-preset="red" class="preset-btn text-xs font-medium py-1.5 rounded-lg bg-rose-950 text-rose-300 border border-rose-800 hover:bg-rose-900 transition">Load RED</button>
+          </div>
+        </div>
+
+        <form id="intake-form" class="space-y-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Request Title</label>
+            <input id="req-title" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" placeholder="Short summary of the request" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Requester Role</label>
+              <input id="req-role" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" placeholder="e.g. Engineer" />
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">System / Portal</label>
+              <input id="req-system" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" placeholder="e.g. Okta SSO" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Request Body (PII &amp; secrets redacted before LLM)</label>
+            <textarea id="req-body" rows="4" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" placeholder="Describe the request or incident..."></textarea>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm transition">
+            Submit to Triage Pipeline
+          </button>
+        </form>
+      </section>
+
+      <!-- Right: HITL Review Queue & Trace Inspector -->
+      <section class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-semibold">HITL Review Queue &amp; Trace Inspector</h2>
+          <div class="flex gap-2">
+            <select id="status-filter" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs">
+              <option value="">All Cases</option>
+              <option value="PENDING_REVIEW">Pending Human Review</option>
+              <option value="AUTO_RESOLVED">Auto-Resolved</option>
+              <option value="APPROVED">Approved</option>
+              <option value="ESCALATED">Escalated</option>
+              <option value="REJECTED">Rejected</option>
+            </select>
+            <button id="refresh-btn" class="text-xs px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700">Refresh</button>
+          </div>
+        </div>
+
+        <div id="cases-list" class="space-y-3 max-h-[640px] overflow-y-auto pr-1">
+          <p class="text-sm text-slate-500">No cases yet. Load a preset on the left and click Submit!</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    let packsById = {};
+    let currentMetadata = {};
+
+    const riskStyles = {
+      GREEN: "bg-emerald-950 text-emerald-300 border-emerald-700",
+      YELLOW: "bg-amber-950 text-amber-300 border-amber-700",
+      RED: "bg-rose-950 text-rose-300 border-rose-700",
+    };
+
+    async function loadPacks() {
+      const res = await fetch("/packs");
+      const packs = await res.json();
+      const select = document.getElementById("pack-select");
+      select.innerHTML = "";
+      packs.forEach((p) => {
+        packsById[p.pack_id] = p;
+        const opt = document.createElement("option");
+        opt.value = p.pack_id;
+        opt.textContent = `${p.name} (${p.pack_id})`;
+        select.appendChild(opt);
+      });
+      updatePackDesc();
+      applyPreset("red");
+    }
+
+    function updatePackDesc() {
+      const pack = packsById[document.getElementById("pack-select").value];
+      if (!pack) return;
+      document.getElementById("pack-desc").textContent =
+        `${pack.description} Required fields: ${pack.required_fields.join(", ")}`;
+    }
+
+    function applyPreset(level) {
+      const pack = packsById[document.getElementById("pack-select").value];
+      if (!pack || !pack.presets || !pack.presets[level]) return;
+      const preset = pack.presets[level];
+      document.getElementById("req-title").value = preset.title || "";
+      document.getElementById("req-role").value = preset.requester_role || "";
+      document.getElementById("req-system").value = preset.system_name || "";
+      document.getElementById("req-body").value = preset.body || "";
+      currentMetadata = preset.metadata || {};
+    }
+
+    async function refreshSummaryAndCases() {
+      const [sumRes, casesRes] = await Promise.all([
+        fetch("/compliance/summary"),
+        fetch("/reviews" + (document.getElementById("status-filter").value ? "?status=" + document.getElementById("status-filter").value : "")),
+      ]);
+      const sum = await sumRes.json();
+      document.getElementById("kpi-total").textContent = sum.total_cases;
+      document.getElementById("kpi-green").textContent = sum.by_risk_level.GREEN || 0;
+      document.getElementById("kpi-yellow").textContent = sum.by_risk_level.YELLOW || 0;
+      document.getElementById("kpi-red").textContent = sum.by_risk_level.RED || 0;
+      document.getElementById("kpi-floor").textContent = sum.safety_floor_overrides || 0;
+
+      const badge = document.getElementById("audit-badge");
+      if (sum.audit_chain_valid) {
+        badge.textContent = `Audit Chain: VERIFIED (${sum.audit_entries} entries)`;
+        badge.className = "text-xs px-3 py-1.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700";
+      } else {
+        badge.textContent = "Audit Chain: TAMPER DETECTED";
+        badge.className = "text-xs px-3 py-1.5 rounded-full bg-rose-950 text-rose-300 border border-rose-700";
+      }
+
+      const cases = await casesRes.json();
+      const container = document.getElementById("cases-list");
+      if (!cases.length) {
+        container.innerHTML = `<p class="text-sm text-slate-500">No cases match this filter yet.</p>`;
+        return;
+      }
+
+      container.innerHTML = cases.map((c) => {
+        const redactions = Object.entries(c.redaction_counts || {})
+          .map(([k, v]) => `<span class="px-2 py-0.5 rounded bg-slate-800 text-indigo-300 text-[11px]">${k}: ${v}</span>`)
+          .join(" ");
+        const citations = (c.cited_policies || [])
+          .map((p) => `<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 text-[11px]">${p.rule_id} (${p.risk_level})</span>`)
+          .join(" ");
+        const floorBanner = c.safety_floor_applied
+          ? `<div class="text-xs bg-rose-950/60 border border-rose-800 text-rose-200 rounded-lg px-3 py-1.5">
+               <strong>Deterministic Safety Floor Override:</strong> LLM predicted ${c.llm_risk_level}, Python enforced ${c.risk_level} — ${(c.safety_floor_reasons || []).join(" ")}
+             </div>`
+          : "";
+        const actions = c.status === "PENDING_REVIEW"
+          ? `<div class="flex flex-wrap gap-2 pt-2 border-t border-slate-800">
+               <button onclick="decide('${c.case_id}', 'approve')" class="text-xs px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 font-medium">Approve</button>
+               <button onclick="decide('${c.case_id}', 'escalate')" class="text-xs px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-600 font-medium">Escalate P1</button>
+               <button onclick="decide('${c.case_id}', 'reject')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 font-medium">Reject</button>
+             </div>`
+          : `<div class="text-xs text-slate-400 pt-2 border-t border-slate-800">
+               Status: <strong class="text-slate-200">${c.status}</strong>${c.reviewer ? ` &middot; Reviewer: ${c.reviewer}` : ""}${c.review_notes ? ` &middot; "${c.review_notes}"` : ""}
+             </div>`;
+
+        return `
+          <article class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-mono text-slate-400">${c.case_id}</span>
+                <span class="text-xs px-2 py-0.5 rounded border font-semibold ${riskStyles[c.risk_level] || ""}">${c.risk_level}</span>
+                <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">${c.pack_id}</span>
+              </div>
+              <span class="text-[11px] text-slate-500">${c.status}</span>
+            </div>
+            <h3 class="font-semibold text-sm">${c.title}</h3>
+            <p class="text-xs text-slate-300 bg-slate-900 rounded-lg p-2.5 font-mono whitespace-pre-wrap">${c.redacted_body}</p>
+            ${floorBanner}
+            <div class="flex flex-wrap gap-1.5 items-center">
+              <span class="text-[11px] text-slate-500">Cited:</span> ${citations || '<span class="text-[11px] text-slate-500">none</span>'}
+              ${redactions ? `<span class="text-[11px] text-slate-500 ml-2">Redacted:</span> ${redactions}` : ""}
+            </div>
+            <p class="text-xs text-slate-400"><strong class="text-slate-300">Action:</strong> ${c.recommended_action}</p>
+            ${actions}
+          </article>`;
+      }).join("");
+    }
+
+    async function decide(caseId, decision) {
+      await fetch(`/reviews/${caseId}/decision`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reviewer: "desk-reviewer@example.org",
+          decision,
+          notes: `Recorded via Web Review Desk (${decision}).`,
+        }),
+      });
+      await refreshSummaryAndCases();
+    }
+
+    document.getElementById("pack-select").addEventListener("change", () => {
+      updatePackDesc();
+      applyPreset("red");
+    });
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+    });
+
+    document.getElementById("intake-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        pack_id: document.getElementById("pack-select").value,
+        title: document.getElementById("req-title").value,
+        body: document.getElementById("req-body").value,
+        requester_role: document.getElementById("req-role").value,
+        system_name: document.getElementById("req-system").value,
+        metadata: currentMetadata,
+        source: "ui",
+      };
+      const res = await fetch("/intake/dispatch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      document.getElementById("route-mode").textContent = `Routed via: ${data.routed_via}`;
+      await refreshSummaryAndCases();
+    });
+
+    document.getElementById("status-filter").addEventListener("change", refreshSummaryAndCases);
+    document.getElementById("refresh-btn").addEventListener("click", refreshSummaryAndCases);
+    document.getElementById("verify-btn").addEventListener("click", async () => {
+      const res = await fetch("/audit/verify");
+      const data = await res.json();
+      alert(
+        data.valid
+          ? `Audit chain VERIFIED!\nEntries: ${data.total_entries}\nHead SHA-256: ${data.head_hash || "(empty)"}`
+          : `TAMPER DETECTED at index ${data.broken_index}!`
+      );
+      await refreshSummaryAndCases();
+    });
+
+    loadPacks().then(refreshSummaryAndCases);
+  </script>
+</body>
+</html>
