@@ -1,113 +1,387 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>n8n AI Triage &amp; HITL Review Desk</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg: #F5F0E8;
+      --paper: #FFFFFF;
+      --paper-low: #FAF7F2;
+      --paper-tint: #F0EAE0;
+      --ink: #1C1B1B;
+      --ink-2: #4D4540;
+      --ink-muted: #615E5C;
+      --rule: #2C2825;
+      --rule-soft: #CFC4BD;
+      --green: #1E5631;
+      --green-bg: #EBF3ED;
+      --green-ink: #164024;
+      --yellow: #9A5B13;
+      --yellow-bg: #FBF1E3;
+      --yellow-ink: #6E3F0B;
+      --red: #B8291E;
+      --red-bg: #FCECEB;
+      --red-ink: #871D15;
+      --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      --font-mono: "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    ::selection { background: #1C1B1B; color: #F5F0E8; }
+    :focus-visible { outline: 2px solid #2C2825; outline-offset: 2px; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .shell {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 28px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1.5px solid var(--rule);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      background: #171411;
+      color: #F5F0E8;
+      border-radius: 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+    .subtitle { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .audit-seal {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 2px;
+      border: 1px solid var(--rule-soft);
+      background: var(--paper-low);
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .audit-seal.ok { background: var(--green-bg); border-color: var(--green); color: var(--green-ink); }
+    .audit-seal.bad { background: var(--red-bg); border-color: var(--red); color: var(--red-ink); }
+    button, select, input, textarea {
+      font: inherit;
+      color: var(--ink);
+      border-radius: 3px;
+      transition: background 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out;
+    }
+    button {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      border: 1px solid var(--rule);
+      background: var(--paper);
+    }
+    button:hover { background: var(--paper-tint); }
+    button.primary { background: #171411; color: #F5F0E8; border-color: #171411; width: 100%; padding: 10px 14px; font-size: 13px; }
+    button.primary:hover { background: #2C2825; }
+    button.preset-green { background: var(--green-bg); color: var(--green-ink); border-color: var(--green); padding: 6px 8px; font-size: 12px; }
+    button.preset-green:hover { background: var(--green); color: #FFFFFF; }
+    button.preset-yellow { background: var(--yellow-bg); color: var(--yellow-ink); border-color: var(--yellow); padding: 6px 8px; font-size: 12px; }
+    button.preset-yellow:hover { background: var(--yellow); color: #FFFFFF; }
+    button.preset-red { background: var(--red-bg); color: var(--red-ink); border-color: var(--red); padding: 6px 8px; font-size: 12px; }
+    button.preset-red:hover { background: var(--red); color: #FFFFFF; }
+    button.act-approve { background: var(--green-bg); color: var(--green-ink); border-color: var(--green); padding: 5px 11px; font-size: 12px; }
+    button.act-approve:hover { background: var(--green); color: #FFFFFF; }
+    button.act-escalate { background: var(--red-bg); color: var(--red-ink); border-color: var(--red); padding: 5px 11px; font-size: 12px; }
+    button.act-escalate:hover { background: var(--red); color: #FFFFFF; }
+    button.act-reject { background: var(--paper-low); color: var(--ink-2); border-color: var(--rule-soft); padding: 5px 11px; font-size: 12px; }
+    button.act-reject:hover { background: var(--paper-tint); border-color: var(--rule); color: var(--ink); }
+    .ledger-strip {
+      background: var(--paper-low);
+      border: 1px solid var(--rule);
+      border-radius: 3px;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .ledger-cell {
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .ledger-cell + .ledger-cell { border-left: 1px solid var(--rule-soft); }
+    .ledger-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink-2);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 1px; flex-shrink: 0; }
+    .dot-green { background: var(--green); }
+    .dot-yellow { background: var(--yellow); }
+    .dot-red { background: var(--red); }
+    .ledger-val { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .txt-green { color: var(--green-ink); }
+    .txt-yellow { color: var(--yellow-ink); }
+    .txt-red { color: var(--red-ink); }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: 20px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 3px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--rule-soft);
+    }
+    .panel h2 { font-family: var(--font-serif); font-size: 20px; font-weight: 700; color: var(--ink); }
+    .route-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      border: 1px solid var(--rule-soft);
+      background: var(--paper-low);
+      color: var(--ink-2);
+      border-radius: 2px;
+    }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--ink); }
+    .hint { font-size: 11.5px; color: var(--ink-muted); font-weight: 400; margin-top: 2px; }
+    select, input, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      background: var(--paper-low);
+      border: 1px solid var(--rule-soft);
+      font-size: 13px;
+    }
+    select:focus, input:focus, textarea:focus { border-color: var(--rule); outline: none; background: var(--paper); }
+    textarea { resize: vertical; min-height: 92px; }
+    .preset-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .filter-row { display: flex; align-items: center; gap: 8px; }
+    .filter-row select { width: auto; padding: 5px 10px; font-size: 12px; }
+    .cases-list { display: flex; flex-direction: column; gap: 12px; max-height: 620px; overflow-y: auto; padding-right: 2px; }
+    .case-card {
+      background: var(--paper-low);
+      border: 1px solid var(--rule-soft);
+      border-radius: 3px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .case-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .case-ids { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .case-id { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--ink-2); }
+    .stamp {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 1px 7px;
+      border: 1px solid;
+      border-radius: 2px;
+      text-transform: uppercase;
+    }
+    .stamp-GREEN { background: var(--green-bg); color: var(--green-ink); border-color: var(--green); }
+    .stamp-YELLOW { background: var(--yellow-bg); color: var(--yellow-ink); border-color: var(--yellow); }
+    .stamp-RED { background: var(--red-bg); color: var(--red-ink); border-color: var(--red); }
+    .pack-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 1px 6px;
+      background: var(--paper-tint);
+      color: var(--ink-2);
+      border: 1px solid var(--rule-soft);
+      border-radius: 2px;
+    }
+    .status-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-muted); letter-spacing: 0.04em; }
+    .case-title { font-family: var(--font-serif); font-size: 15.5px; font-weight: 700; color: var(--ink); }
+    .case-body {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.48;
+      background: var(--paper);
+      border: 1px solid var(--rule-soft);
+      padding: 8px 10px;
+      border-radius: 2px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .redact-tok {
+      background: var(--yellow-bg);
+      color: var(--yellow-ink);
+      border: 1px solid #C99752;
+      padding: 0 4px;
+      border-radius: 2px;
+      font-weight: 700;
+    }
+    .floor-alert {
+      font-size: 12px;
+      background: var(--red-bg);
+      border: 1px solid var(--red);
+      color: var(--red-ink);
+      padding: 6px 10px;
+      border-radius: 2px;
+    }
+    .meta-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 11px; color: var(--ink-muted); }
+    .cite-chip {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 1px 6px;
+      background: var(--paper);
+      border: 1px solid var(--rule-soft);
+      color: var(--ink);
+      border-radius: 2px;
+    }
+    .redact-chip {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 1px 6px;
+      background: var(--yellow-bg);
+      border: 1px solid #C99752;
+      color: var(--yellow-ink);
+      border-radius: 2px;
+    }
+    .case-action { font-size: 12px; color: var(--ink-2); }
+    .case-btns { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; border-top: 1px solid var(--rule-soft); }
+    .empty { font-size: 13px; color: var(--ink-muted); padding: 12px 0; }
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+      .ledger-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
-  <div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
-    <!-- Header -->
-    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-          <h1 class="text-2xl font-bold tracking-tight">n8n AI Triage &amp; HITL Review Desk</h1>
-        </div>
-        <p class="text-sm text-slate-400 mt-1">
-          Swappable YAML Policy Packs &middot; Pre-LLM PII/Secret Redaction &middot; Hybrid RAG &middot; Deterministic Safety Floor &middot; SHA-256 Audit Chain
-        </p>
-      </div>
-      <div class="flex items-center gap-3">
-        <span id="audit-badge" class="text-xs px-3 py-1.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
-          Audit Chain: checking...
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+            <path d="M8 7h8"/><path d="M8 11h6"/>
+          </svg>
         </span>
-        <button id="verify-btn" class="text-xs font-medium px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 transition">
+        <div>
+          <h1>n8n AI Triage &amp; HITL Review Desk</h1>
+          <p class="subtitle">Swappable YAML Policy Packs &middot; Pre-LLM Redaction &middot; Hybrid RAG &middot; SHA-256 Audit Chain</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="audit-badge" class="audit-seal" role="status">Audit Chain: checking...</span>
+        <button id="verify-btn" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
           Verify Audit Chain
         </button>
       </div>
     </header>
 
-    <!-- KPI Bar -->
-    <section class="grid grid-cols-2 sm:grid-cols-5 gap-3" id="kpi-bar">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3.5">
-        <div class="text-xs text-slate-400">Total Cases</div>
-        <div id="kpi-total" class="text-2xl font-bold mt-1">0</div>
-      </div>
-      <div class="bg-slate-900 border border-emerald-900/60 rounded-xl p-3.5">
-        <div class="text-xs text-emerald-400">GREEN (Auto)</div>
-        <div id="kpi-green" class="text-2xl font-bold text-emerald-300 mt-1">0</div>
-      </div>
-      <div class="bg-slate-900 border border-amber-900/60 rounded-xl p-3.5">
-        <div class="text-xs text-amber-400">YELLOW (Review)</div>
-        <div id="kpi-yellow" class="text-2xl font-bold text-amber-300 mt-1">0</div>
-      </div>
-      <div class="bg-slate-900 border border-rose-900/60 rounded-xl p-3.5">
-        <div class="text-xs text-rose-400">RED (Escalate)</div>
-        <div id="kpi-red" class="text-2xl font-bold text-rose-300 mt-1">0</div>
-      </div>
-      <div class="bg-slate-900 border border-indigo-900/60 rounded-xl p-3.5">
-        <div class="text-xs text-indigo-400">Safety Overrides</div>
-        <div id="kpi-floor" class="text-2xl font-bold text-indigo-300 mt-1">0</div>
-      </div>
+    <section class="ledger-strip" aria-label="Triage summary ledger">
+      <div class="ledger-cell"><span class="ledger-label">Total Cases</span><span id="kpi-total" class="ledger-val">0</span></div>
+      <div class="ledger-cell"><span class="ledger-label txt-green"><span class="dot dot-green"></span>GREEN (Auto)</span><span id="kpi-green" class="ledger-val txt-green">0</span></div>
+      <div class="ledger-cell"><span class="ledger-label txt-yellow"><span class="dot dot-yellow"></span>YELLOW (Review)</span><span id="kpi-yellow" class="ledger-val txt-yellow">0</span></div>
+      <div class="ledger-cell"><span class="ledger-label txt-red"><span class="dot dot-red"></span>RED (Escalate)</span><span id="kpi-red" class="ledger-val txt-red">0</span></div>
+      <div class="ledger-cell"><span class="ledger-label">Safety Overrides</span><span id="kpi-floor" class="ledger-val">0</span></div>
     </section>
 
-    <!-- Main 2-column layout -->
-    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-      <!-- Left: Intake Simulator -->
-      <section class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 class="text-lg font-semibold">Intake Simulator</h2>
-          <span id="route-mode" class="text-xs px-2.5 py-0.5 rounded bg-slate-800 text-slate-400">Direct / n8n</span>
+    <main>
+      <section class="panel" aria-label="Intake Simulator">
+        <div class="panel-head">
+          <h2>Intake Simulator</h2>
+          <span id="route-mode" class="route-tag">Direct / n8n</span>
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-slate-400 mb-1">Active Policy Pack (YAML)</label>
-          <select id="pack-select" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-indigo-500"></select>
-          <p id="pack-desc" class="text-xs text-slate-400 mt-1"></p>
+          <label class="field" for="pack-select">Active Policy Pack (YAML)</label>
+          <select id="pack-select" style="margin-top:4px"></select>
+          <p id="pack-desc" class="hint"></p>
         </div>
 
         <div>
-          <div class="text-xs font-medium text-slate-400 mb-1.5">1-Click Test Presets</div>
-          <div class="grid grid-cols-3 gap-2">
-            <button type="button" data-preset="green" class="preset-btn text-xs font-medium py-1.5 rounded-lg bg-emerald-950 text-emerald-300 border border-emerald-800 hover:bg-emerald-900 transition">Load GREEN</button>
-            <button type="button" data-preset="yellow" class="preset-btn text-xs font-medium py-1.5 rounded-lg bg-amber-950 text-amber-300 border border-amber-800 hover:bg-amber-900 transition">Load YELLOW</button>
-            <button type="button" data-preset="red" class="preset-btn text-xs font-medium py-1.5 rounded-lg bg-rose-950 text-rose-300 border border-rose-800 hover:bg-rose-900 transition">Load RED</button>
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-2);margin-bottom:6px">1-Click Test Presets</div>
+          <div class="preset-grid">
+            <button type="button" data-preset="green" class="preset-btn preset-green">Load GREEN</button>
+            <button type="button" data-preset="yellow" class="preset-btn preset-yellow">Load YELLOW</button>
+            <button type="button" data-preset="red" class="preset-btn preset-red">Load RED</button>
           </div>
         </div>
 
-        <form id="intake-form" class="space-y-3">
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Request Title</label>
-            <input id="req-title" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" placeholder="Short summary of the request" />
+        <form id="intake-form" style="display:flex;flex-direction:column;gap:11px">
+          <label class="field">Request Title
+            <input id="req-title" required placeholder="Short summary of the request" />
+          </label>
+          <div class="row-2">
+            <label class="field">Requester Role
+              <input id="req-role" placeholder="e.g. Engineer" />
+            </label>
+            <label class="field">System / Portal
+              <input id="req-system" placeholder="e.g. Okta SSO" />
+            </label>
           </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">Requester Role</label>
-              <input id="req-role" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" placeholder="e.g. Engineer" />
-            </div>
-            <div>
-              <label class="block text-xs text-slate-400 mb-1">System / Portal</label>
-              <input id="req-system" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" placeholder="e.g. Okta SSO" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs text-slate-400 mb-1">Request Body (PII &amp; secrets redacted before LLM)</label>
-            <textarea id="req-body" rows="4" required class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" placeholder="Describe the request or incident..."></textarea>
-          </div>
-          <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-sm transition">
-            Submit to Triage Pipeline
-          </button>
+          <label class="field">Request Body (PII &amp; secrets redacted before LLM)
+            <textarea id="req-body" rows="4" required placeholder="Describe the request or incident..."></textarea>
+          </label>
+          <button type="submit" class="primary">Submit to Triage Pipeline</button>
         </form>
       </section>
 
-      <!-- Right: HITL Review Queue & Trace Inspector -->
-      <section class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 class="text-lg font-semibold">HITL Review Queue &amp; Trace Inspector</h2>
-          <div class="flex gap-2">
-            <select id="status-filter" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs">
+      <section class="panel" aria-label="HITL Review Queue">
+        <div class="panel-head">
+          <h2>HITL Review Queue &amp; Trace Inspector</h2>
+          <div class="filter-row">
+            <select id="status-filter" aria-label="Filter cases by status">
               <option value="">All Cases</option>
               <option value="PENDING_REVIEW">Pending Human Review</option>
               <option value="AUTO_RESOLVED">Auto-Resolved</option>
@@ -115,12 +389,12 @@
               <option value="ESCALATED">Escalated</option>
               <option value="REJECTED">Rejected</option>
             </select>
-            <button id="refresh-btn" class="text-xs px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700">Refresh</button>
+            <button id="refresh-btn" type="button" style="padding:5px 10px;font-size:12px">Refresh</button>
           </div>
         </div>
 
-        <div id="cases-list" class="space-y-3 max-h-[640px] overflow-y-auto pr-1">
-          <p class="text-sm text-slate-500">No cases yet. Load a preset on the left and click Submit!</p>
+        <div id="cases-list" class="cases-list">
+          <p class="empty">No cases yet. Load a preset on the left and click Submit.</p>
         </div>
       </section>
     </main>
@@ -130,11 +404,13 @@
     let packsById = {};
     let currentMetadata = {};
 
-    const riskStyles = {
-      GREEN: "bg-emerald-950 text-emerald-300 border-emerald-700",
-      YELLOW: "bg-amber-950 text-amber-300 border-amber-700",
-      RED: "bg-rose-950 text-rose-300 border-rose-700",
-    };
+    function esc(s) {
+      return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function highlightRedactions(text) {
+      return esc(text).replace(/(\[REDACTED[A-Z0-9_:-]*\])/g, '<span class="redact-tok">$1</span>');
+    }
 
     async function loadPacks() {
       const res = await fetch("/packs");
@@ -171,9 +447,10 @@
     }
 
     async function refreshSummaryAndCases() {
+      const filterVal = document.getElementById("status-filter").value;
       const [sumRes, casesRes] = await Promise.all([
         fetch("/compliance/summary"),
-        fetch("/reviews" + (document.getElementById("status-filter").value ? "?status=" + document.getElementById("status-filter").value : "")),
+        fetch("/reviews" + (filterVal ? "?status=" + encodeURIComponent(filterVal) : "")),
       ]);
       const sum = await sumRes.json();
       document.getElementById("kpi-total").textContent = sum.total_cases;
@@ -185,59 +462,57 @@
       const badge = document.getElementById("audit-badge");
       if (sum.audit_chain_valid) {
         badge.textContent = `Audit Chain: VERIFIED (${sum.audit_entries} entries)`;
-        badge.className = "text-xs px-3 py-1.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700";
+        badge.className = "audit-seal ok";
       } else {
         badge.textContent = "Audit Chain: TAMPER DETECTED";
-        badge.className = "text-xs px-3 py-1.5 rounded-full bg-rose-950 text-rose-300 border border-rose-700";
+        badge.className = "audit-seal bad";
       }
 
       const cases = await casesRes.json();
       const container = document.getElementById("cases-list");
       if (!cases.length) {
-        container.innerHTML = `<p class="text-sm text-slate-500">No cases match this filter yet.</p>`;
+        container.innerHTML = `<p class="empty">No cases match this filter yet.</p>`;
         return;
       }
 
       container.innerHTML = cases.map((c) => {
         const redactions = Object.entries(c.redaction_counts || {})
-          .map(([k, v]) => `<span class="px-2 py-0.5 rounded bg-slate-800 text-indigo-300 text-[11px]">${k}: ${v}</span>`)
+          .map(([k, v]) => `<span class="redact-chip">${esc(k)}: ${v}</span>`)
           .join(" ");
         const citations = (c.cited_policies || [])
-          .map((p) => `<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 text-[11px]">${p.rule_id} (${p.risk_level})</span>`)
+          .map((p) => `<span class="cite-chip">${esc(p.rule_id)} (${esc(p.risk_level)})</span>`)
           .join(" ");
         const floorBanner = c.safety_floor_applied
-          ? `<div class="text-xs bg-rose-950/60 border border-rose-800 text-rose-200 rounded-lg px-3 py-1.5">
-               <strong>Deterministic Safety Floor Override:</strong> LLM predicted ${c.llm_risk_level}, Python enforced ${c.risk_level} — ${(c.safety_floor_reasons || []).join(" ")}
-             </div>`
+          ? `<div class="floor-alert"><strong>Safety Floor Override:</strong> LLM predicted ${esc(c.llm_risk_level)}, code enforced ${esc(c.risk_level)} &mdash; ${esc((c.safety_floor_reasons || []).join(" "))}</div>`
           : "";
         const actions = c.status === "PENDING_REVIEW"
-          ? `<div class="flex flex-wrap gap-2 pt-2 border-t border-slate-800">
-               <button onclick="decide('${c.case_id}', 'approve')" class="text-xs px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 font-medium">Approve</button>
-               <button onclick="decide('${c.case_id}', 'escalate')" class="text-xs px-3 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-600 font-medium">Escalate P1</button>
-               <button onclick="decide('${c.case_id}', 'reject')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 font-medium">Reject</button>
+          ? `<div class="case-btns">
+               <button type="button" onclick="decide('${esc(c.case_id)}', 'approve')" class="act-approve">Approve</button>
+               <button type="button" onclick="decide('${esc(c.case_id)}', 'escalate')" class="act-escalate">Escalate P1</button>
+               <button type="button" onclick="decide('${esc(c.case_id)}', 'reject')" class="act-reject">Reject</button>
              </div>`
-          : `<div class="text-xs text-slate-400 pt-2 border-t border-slate-800">
-               Status: <strong class="text-slate-200">${c.status}</strong>${c.reviewer ? ` &middot; Reviewer: ${c.reviewer}` : ""}${c.review_notes ? ` &middot; "${c.review_notes}"` : ""}
+          : `<div class="status-meta" style="padding-top:6px;border-top:1px solid var(--rule-soft)">
+               Status: <strong>${esc(c.status)}</strong>${c.reviewer ? ` &middot; Reviewer: ${esc(c.reviewer)}` : ""}${c.review_notes ? ` &middot; "${esc(c.review_notes)}"` : ""}
              </div>`;
 
         return `
-          <article class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-mono text-slate-400">${c.case_id}</span>
-                <span class="text-xs px-2 py-0.5 rounded border font-semibold ${riskStyles[c.risk_level] || ""}">${c.risk_level}</span>
-                <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300">${c.pack_id}</span>
+          <article class="case-card">
+            <div class="case-head">
+              <div class="case-ids">
+                <span class="case-id">${esc(c.case_id)}</span>
+                <span class="stamp stamp-${esc(c.risk_level)}">${esc(c.risk_level)}</span>
+                <span class="pack-tag">${esc(c.pack_id)}</span>
               </div>
-              <span class="text-[11px] text-slate-500">${c.status}</span>
+              <span class="status-meta">${esc(c.status)}</span>
             </div>
-            <h3 class="font-semibold text-sm">${c.title}</h3>
-            <p class="text-xs text-slate-300 bg-slate-900 rounded-lg p-2.5 font-mono whitespace-pre-wrap">${c.redacted_body}</p>
+            <h3 class="case-title">${esc(c.title)}</h3>
+            <p class="case-body">${highlightRedactions(c.redacted_body)}</p>
             ${floorBanner}
-            <div class="flex flex-wrap gap-1.5 items-center">
-              <span class="text-[11px] text-slate-500">Cited:</span> ${citations || '<span class="text-[11px] text-slate-500">none</span>'}
-              ${redactions ? `<span class="text-[11px] text-slate-500 ml-2">Redacted:</span> ${redactions}` : ""}
+            <div class="meta-tags">
+              <span>Cited:</span> ${citations || "<span>none</span>"}
+              ${redactions ? `<span style="margin-left:6px">Redacted:</span> ${redactions}` : ""}
             </div>
-            <p class="text-xs text-slate-400"><strong class="text-slate-300">Action:</strong> ${c.recommended_action}</p>
+            <p class="case-action"><strong>Action:</strong> ${esc(c.recommended_action)}</p>
             ${actions}
           </article>`;
       }).join("");
@@ -260,11 +535,9 @@
       updatePackDesc();
       applyPreset("red");
     });
-
     document.querySelectorAll(".preset-btn").forEach((btn) => {
       btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
     });
-
     document.getElementById("intake-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const payload = {
@@ -285,7 +558,6 @@
       document.getElementById("route-mode").textContent = `Routed via: ${data.routed_via}`;
       await refreshSummaryAndCases();
     });
-
     document.getElementById("status-filter").addEventListener("change", refreshSummaryAndCases);
     document.getElementById("refresh-btn").addEventListener("click", refreshSummaryAndCases);
     document.getElementById("verify-btn").addEventListener("click", async () => {
