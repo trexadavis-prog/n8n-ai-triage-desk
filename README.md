@@ -6,6 +6,8 @@ Swap domains—from **IT & Access Ops** to **SaaS Customer Support Escalations**
 
 > **Architecture & Spec:** See [docs/SPEC.md](docs/SPEC.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/adr/](docs/adr/).
 
+![n8n AI Triage & HITL Review Desk screenshot](docs/screenshot.png)
+
 ---
 
 ## Architecture
